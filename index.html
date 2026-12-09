@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6db5">
+<title>Bản đồ Đại học Nha Trang</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14284b;--muted:#5a6b85;--bg:#fbfdff;--line:#d6e2ee;--accent:#2f6db5;--hit:#d9433a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink)}
+#map{position:absolute;inset:0;background:#eef5fb url('background.jpg') center / cover no-repeat}
+.search{position:absolute;z-index:1100;top:calc(12px + env(safe-area-inset-top,0px));left:12px;width:min(370px,calc(100% - 24px))}
+.search input{width:100%;padding:13px 16px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.15);outline:none}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,109,181,.25)}
+#sugg{list-style:none;margin:6px 0 0;padding:0;background:var(--bg);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.18);overflow:hidden}
+#sugg:empty{display:none}
+#sugg li{padding:10px 16px;cursor:pointer;display:flex;flex-direction:column;gap:1px;font-size:15px;border-bottom:1px solid #edf2f8}
+#sugg li:last-child{border-bottom:0}
+#sugg li small{color:var(--muted);font-size:12.5px}
+#sugg li:hover,#sugg li.on{background:#e6f0fa}
+#sugg li.none{cursor:default;color:var(--muted)}
+#panel{position:absolute;z-index:1000;background:var(--bg);overflow-y:auto;transition:transform .25s ease;
+  left:12px;top:70px;width:370px;max-height:calc(100% - 82px);border-radius:14px;box-shadow:0 4px 20px rgba(0,0,0,.22);transform:translateX(-120%)}
+#panel.open{transform:none}
+#panel img{width:100%;height:230px;object-fit:cover;display:block;background:var(--line)}
+.body{padding:14px 16px 18px}
+.close{position:absolute;top:10px;right:10px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.92);font-size:20px;cursor:pointer;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;color:#fff;font-weight:500}
+h2{margin:8px 0 6px;font-size:19px;line-height:1.25;padding-right:30px}
+h3{margin:18px 0 6px;font-size:14px;color:var(--muted);font-weight:700}
+p{margin:0;line-height:1.55;font-size:15px}
+.floor{display:flex;gap:10px;align-items:flex-start;margin:9px 0}
+.floor>b{min-width:50px;font-size:14px;padding-top:6px;flex:none}
+.rms{display:flex;flex-wrap:wrap;gap:6px}
+.rm{display:inline-flex;gap:6px;align-items:baseline;padding:4px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;line-height:1.35}
+.rm span{color:var(--muted);font-size:13px}
+.rm.hit{background:var(--hit);border-color:var(--hit);color:#fff}
+.rm.hit span{color:#ffe3e0}
+.lbl{background:none;border:0;box-shadow:none;font-weight:700;font-size:12px;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.lbl:before{display:none}
+.hide-lbl .lbl{display:none}
+.legend{background:rgba(251,252,251,.94);padding:8px 12px;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.2);font-size:12.5px;line-height:1.7}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.pin{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:drop .35s ease-out}
+@keyframes drop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+#msg{position:absolute;inset:0;z-index:2000;display:none;place-items:center;background:rgba(251,252,251,.96);text-align:center;padding:24px}
+#msg.show{display:grid}
+#msg p{max-width:420px;margin:6px auto 0;color:var(--muted)}
+@media (max-width:700px){
+  #panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:46vh;border-radius:16px 16px 0 0;transform:translateY(110%);padding-bottom:env(safe-area-inset-bottom,0px)}
+  #panel img{height:150px}
+  .legend{display:none}
+}
+@media (prefers-reduced-motion:reduce){#panel{transition:none}.pin{animation:none}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="search">
+  <input id="q" type="search" placeholder="Tìm phòng học, ví dụ G2.304" autocomplete="off" aria-label="Tìm phòng học hoặc tòa nhà">
+  <ul id="sugg"></ul>
+</div>
+<aside id="panel" aria-live="polite"></aside>
+<div id="msg"><div><h2>Không tải được dữ liệu</h2><p id="msgtxt"></p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ===== CẤU HÌNH ===== */
+const API = '/api';
+const PHOTO_DIR = 'photos/';
+// Màu theo cột type (gõ đúng chữ trong database). Tòa có mã mà chưa có loại dùng màu DEFAULT.
+const COLORS = {'Giảng đường':'#2f6db5','Ký túc xá':'#6d5bc2','Thư viện':'#1fa3c7','Hội trường':'#d98a3d',
+                'Khu tự học':'#2fb3a5','Hành chính':'#3f4fa3','Thể thao':'#6bbf8a'};
+// Tòa chưa có phòng trong database: chỉ những tòa dưới đây mới hiện dòng "Chưa có danh sách phòng".
+// Các tòa còn lại (ký túc xá, sân thể thao, khu tự học...) ẩn hẳn mục phòng học.
+const EXPECT_ROOMS_TYPES = ['Giảng đường'];   // theo cột type
+const EXPECT_ROOMS_IDS   = ['NDN'];           // theo mã tòa (thêm mã khác vào đây nếu cần, ví dụ 'NTT')
+const DEFAULT_COLOR = '#7fa6cf';   // tòa có mã, chưa có loại
+const CAMPUS_COLOR = '#ffffff';   // màu phủ bên trong ranh giới trường (hơi trong suốt để vẫn thấy ảnh nền)
+const CAMPUS_OPACITY = 0.6;
+const REF_COLOR = '#d5e3f0';       // tòa không có mã: chỉ để đối chiếu, không bấm được
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[\s.\-_·/]/g,'').toLowerCase();
+
+const map = L.map('map',{zoomControl:false, minZoom:15, maxZoom:19}).setView([12.2685,109.2020],17);
+L.control.zoom({position:'topright'}).addTo(map);
+// Ảnh nền (background.jpg) gắn cố định vào khung bản đồ bằng CSS, chỉ các lớp bản đồ mới di chuyển và phóng to thu nhỏ.
+// Dữ liệu tòa nhà, đường đi ban đầu lấy từ OpenStreetMap nên vẫn ghi nguồn
+map.attributionControl.addAttribution('Dữ liệu © OpenStreetMap contributors');
+['pArea','pLine','pStreet','pRef','pBuilding'].forEach((n,i)=>{ map.createPane(n).style.zIndex = 340 + i*10; });
+
+const colorOf = p => p.type ? (COLORS[p.type] || DEFAULT_COLOR) : DEFAULT_COLOR;
+const baseStyle = f => ({pane:'pBuilding', color:'#2c3e66', weight:1, fillColor:colorOf(f.properties), fillOpacity:.85});
+const HIT = {color:'#d9433a', weight:4, fillOpacity:.95};
+
+const layerById = {}, infoById = {}, roomsByBld = {};
+let rooms = [], current = null, marker = null;
+
+const pinIcon = L.divIcon({className:'pin', iconSize:[30,40], iconAnchor:[15,38],
+  html:'<svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 1C7.8 1 2 6.8 2 14c0 9.6 13 24 13 24s13-14.4 13-24C28 6.8 22.2 1 15 1z" fill="#d9433a" stroke="#7f1d1d" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>'});
+
+// Đọc dữ liệu theo 2 cách:
+// 1) Có máy chủ (chạy dotnet run trên máy bạn): lấy trực tiếp từ database qua /api/...
+// 2) Không có máy chủ (GitHub Pages...): đọc file tĩnh trong thư mục data/ (do publish.ps1 tạo ra)
+async function api(path){
+  const name = path.replace('/', '');
+  try {
+    const r = await fetch(API + path);
+    if(r.ok) return await r.json();
+    if(r.status !== 404){   // lỗi thật của máy chủ/database: báo ra, không lẳng lặng đọc file cũ
+      let m = ''; try{ m = (await r.json()).error }catch(e){}
+      throw Object.assign(new Error(m || ('Lỗi máy chủ (' + r.status + ')')), {fatal:true});
+    }
+  } catch(e){ if(e.fatal) throw e; }   // không có máy chủ -> chuyển sang file tĩnh
+  const r2 = await fetch('data/' + name + '.json');
+  if(!r2.ok) throw new Error('Không đọc được data/' + name + '.json');
+  return r2.json();
+}
+
+/* ---------- Chọn tòa nhà ---------- */
+function clearSel(){
+  if(current && layerById[current]) layerById[current].setStyle(baseStyle(layerById[current].feature));
+  if(marker){ map.removeLayer(marker); marker = null; }
+  current = null;
+}
+
+function select(id, hitUid){
+  const layer = layerById[id]; if(!layer) return;
+  clearSel();
+  current = id;
+  layer.setStyle(HIT); layer.bringToFront();
+  const b = layer.getBounds();
+  marker = L.marker(b.getCenter(), {icon:pinIcon, interactive:false, keyboard:false}).addTo(map);
+  renderPanel(id, hitUid);
+  const mobile = innerWidth <= 700;
+  map.fitBounds(b, {paddingTopLeft: mobile ? [20,90] : [410,90], paddingBottomRight: mobile ? [20, innerHeight*0.46] : [20,20], maxZoom:19});
+  history.replaceState(null, '', '?b=' + encodeURIComponent(id));
+}
+
+function closePanel(){
+  $('panel').classList.remove('open');
+  clearSel();
+  history.replaceState(null, '', location.pathname);
+}
+
+function renderPanel(id, hitUid){
+  const p = infoById[id], list = roomsByBld[id] || [];
+  const floors = {};
+  list.forEach(r => (floors[r.floor] = floors[r.floor] || []).push(r));
+  const floorHtml = Object.keys(floors).map(Number).sort((a,b)=>a-b).map(fl =>
+    `<div class="floor"><b>Tầng ${fl}</b><div class="rms">${floors[fl].map(r => {
+      const short = r.room_id ? r.room_id.slice(id.length + 1) : '';
+      return `<div class="rm${r.uid===hitUid?' hit':''}" data-u="${r.uid}" title="${esc(r.room_id || r.name)}">` +
+        (short ? `<b>${esc(short)}</b>` : '') + (r.name ? `<span>${esc(r.name)}</span>` : '') + '</div>';
+    }).join('')}</div></div>`).join('');
+  const expectRooms = EXPECT_ROOMS_TYPES.includes(p.type) || EXPECT_ROOMS_IDS.includes(id);
+  const roomsHtml = list.length ? '<h3>Phòng học</h3>' + floorHtml
+                  : (expectRooms ? '<h3>Phòng học</h3><p>Chưa có danh sách phòng.</p>' : '');
+  const photo = p.photo ? `<img src="${esc(PHOTO_DIR + p.photo)}" alt="${esc(p.name)}" onerror="this.remove()">` : '';
+  $('panel').innerHTML = `<button class="close" aria-label="Đóng">×</button>${photo}
+    <div class="body">
+      <span class="tag" style="background:${colorOf(p)}">${esc(p.type || 'Tòa ' + id)}</span>
+      <h2>${esc(p.name || id)}</h2>
+      ${p.descr ? `<p>${esc(p.descr)}</p>` : ''}
+      ${roomsHtml}
+    </div>`;
+  $('panel').classList.add('open');
+  $('panel').scrollTop = 0;
+  $('panel').querySelector('.close').onclick = closePanel;
+  const hit = $('panel').querySelector('.rm.hit'); if(hit) hit.scrollIntoView({block:'nearest'});
+}
+
+/* ---------- Tìm kiếm ---------- */
+let index = [], items = [], sel = -1;
+function buildIndex(){
+  index = [];
+  Object.keys(infoById).forEach(id => {
+    const p = infoById[id];
+    index.push({label:p.name || id, sub:'Tòa ' + id, id, keys:[key(id), key(p.name)], rank:0});
+  });
+  rooms.forEach(r => {
+    const bn = infoById[r.bld_id] ? (infoById[r.bld_id].name || r.bld_id) : r.bld_id;
+    index.push({label:r.room_id || r.name, sub:(r.room_id && r.name ? r.name + ' · ' : '') + 'Tầng ' + r.floor + ' · ' + bn,
+      id:r.bld_id, uid:r.uid, keys:[key(r.room_id), key(r.name)], rank:r.room_id ? 1 : 2});
+  });
+}
+function search(text){
+  const k = key(text); if(!k) return [];
+  const out = [];
+  index.forEach(it => {
+    let s = 9;
+    it.keys.forEach(x => { if(!x) return; if(x.startsWith(k)) s = Math.min(s, 0); else if(x.includes(k)) s = Math.min(s, 1); });
+    if(s < 9) out.push({it, s});
+  });
+  out.sort((a,b) => a.s - b.s || a.it.rank - b.it.rank);
+  return out.slice(0, 8).map(o => o.it);
+}
+function showSugg(){
+  const t = $('q').value.trim();
+  items = search(t); sel = -1;
+  $('sugg').innerHTML = !t ? '' : items.length
+    ? items.map((it,i) => `<li data-i="${i}">${esc(it.label)}<small>${esc(it.sub)}</small></li>`).join('')
+    : '<li class="none">Không tìm thấy. Thử nhập lại mã phòng, ví dụ G2.304.</li>';
+}
+function pick(it){
+  if(!it) return;
+  $('q').value = it.label; $('sugg').innerHTML = ''; $('q').blur();
+  select(it.id, it.uid);
+}
+$('q').addEventListener('input', showSugg);
+$('q').addEventListener('keydown', e => {
+  const lis = [...$('sugg').querySelectorAll('li[data-i]')];
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault(); if(!lis.length) return;
+    sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + lis.length) % lis.length;
+    lis.forEach((l,i) => l.classList.toggle('on', i === sel));
+  } else if(e.key === 'Enter'){ pick(items[sel >= 0 ? sel : 0]); }
+  else if(e.key === 'Escape'){ $('sugg').innerHTML = ''; closePanel(); }
+});
+$('sugg').addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if(li) pick(items[+li.dataset.i]); });
+
+/* ---------- Khởi động ---------- */
+(async () => {
+  try {
+    const [bd, st, bg, rm] = await Promise.all([api('/boundary'), api('/streets'), api('/buildings'), api('/rooms')]);
+
+    const area = L.geoJSON(bd.area, {pane:'pArea', interactive:false, style:{color:'#3f4fa3', weight:0, fillColor:CAMPUS_COLOR, fillOpacity:CAMPUS_OPACITY}}).addTo(map);
+    L.geoJSON(bd.line, {pane:'pLine', interactive:false, style:{color:'#3f4fa3', weight:2.5, dashArray:'7 5'}}).addTo(map);
+    L.geoJSON(st, {pane:'pStreet', interactive:false, style:{color:'#6f86ab', weight:2.5, opacity:.9}}).addTo(map);
+
+    // Tòa không có mã: chỉ vẽ làm mốc đối chiếu
+    L.geoJSON(bg, {pane:'pRef', interactive:false, filter:f => !f.properties.bld_id,
+      style:{pane:'pRef', color:'#9db4cc', weight:1, fillColor:REF_COLOR, fillOpacity:.85}}).addTo(map);
+
+    // Tòa có mã: bấm được, có nhãn
+    L.geoJSON(bg, {
+      filter: f => !!f.properties.bld_id,
+      style: baseStyle,
+      onEachFeature: (f, layer) => {
+        const id = f.properties.bld_id;
+        layerById[id] = layer; infoById[id] = f.properties;
+        layer.on('click', () => select(id));
+        layer.bindTooltip(id, {permanent:true, direction:'center', className:'lbl'});
+      }
+    }).addTo(map);
+
+    rooms = rm.map((r,i) => ({...r, uid:i}));
+    rooms.forEach(r => (roomsByBld[r.bld_id] = roomsByBld[r.bld_id] || []).push(r));
+    buildIndex();
+
+    // Chú giải: chỉ hiện các loại đang có trong dữ liệu
+    const types = [...new Set(Object.values(infoById).map(p => p.type).filter(Boolean))];
+    if(types.length){
+      const lg = L.control({position:'bottomright'});
+      lg.onAdd = () => { const d = L.DomUtil.create('div','legend');
+        d.innerHTML = types.map(t => `<div><i style="background:${COLORS[t] || DEFAULT_COLOR}"></i>${esc(t)}</div>`).join('') +
+                      `<div><i style="background:${REF_COLOR}"></i>Công trình khác</div>`; return d; };
+      lg.addTo(map);
+    }
+
+    const bounds = area.getBounds();
+    map.fitBounds(bounds, {padding:[30,30]});
+    map.setMaxBounds(bounds.pad(0.4));
+    const toggle = () => $('map').classList.toggle('hide-lbl', map.getZoom() < 17);
+    map.on('zoomend', toggle); toggle();
+    map.on('click', () => { $('sugg').innerHTML = ''; });
+
+    // Link chia sẻ: ?b=G2 mở thẳng tòa G2
+    const want = new URLSearchParams(location.search).get('b');
+    if(want){ const id = Object.keys(layerById).find(k => k.toLowerCase() === want.toLowerCase()); if(id) select(id); }
+  } catch(e){
+    $('msgtxt').textContent = e.message + '. Chạy trên máy bạn: kiểm tra SQL Server LocalDB và appsettings.json. Bản đưa lên mạng: kiểm tra thư mục data.';
+    $('msg').classList.add('show');
+  }
+})();
+</script>
+</body>
+</html>
