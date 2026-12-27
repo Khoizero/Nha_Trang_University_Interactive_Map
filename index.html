@@ -5,67 +5,130 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6db5">
 <title>Bản đồ Đại học Nha Trang</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#14284b;--muted:#5a6b85;--bg:#fbfdff;--line:#d6e2ee;--accent:#2f6db5;--hit:#d9433a}
+:root{
+  --ink:#0f1f3d;
+  --muted:#5b6b82;
+  --bg:#ffffff;
+  --surface:#f5f8fc;
+  --line:#dce4ee;
+  --line-strong:#c4d1e2;
+  --accent:#2f6db5;
+  --hit:#d9433a;
+  --radius:4px;
+  --shadow:0 2px 10px rgba(15,31,61,.09);
+}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden;font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink)}
+html,body{height:100%;height:100dvh;margin:0;overflow:hidden;font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);background:#eef5fb;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #map{position:absolute;inset:0;background:#eef5fb url('background.jpg') center / cover no-repeat}
-.search{position:absolute;z-index:1100;top:calc(12px + env(safe-area-inset-top,0px));left:12px;width:min(370px,calc(100% - 24px))}
-.search input{width:100%;padding:13px 16px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.15);outline:none}
-.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,109,181,.25)}
-#sugg{list-style:none;margin:6px 0 0;padding:0;background:var(--bg);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.18);overflow:hidden}
+
+/* ===== Thanh tìm kiếm ===== */
+.search{position:absolute;z-index:1100;top:calc(12px + env(safe-area-inset-top,0px));left:12px;width:min(380px,calc(100% - 24px))}
+.search-box{position:relative;display:flex;align-items:center;background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--radius);box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s}
+.search-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,109,181,.18)}
+.search-ico{position:absolute;left:12px;width:16px;height:16px;color:var(--muted);pointer-events:none}
+.search input{width:100%;padding:11px 36px 11px 36px;font:inherit;font-size:15px;color:var(--ink);border:0;background:transparent;outline:none}
+.search input::placeholder{color:#8696ab}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+#q-clear{position:absolute;right:8px;width:24px;height:24px;padding:0;border:0;border-radius:2px;background:transparent;color:var(--muted);cursor:pointer;display:none;place-items:center;font-size:16px;line-height:1}
+#q-clear:hover{background:var(--surface);color:var(--ink)}
+#q-clear.show{display:grid}
+
+#sugg{list-style:none;margin:4px 0 0;padding:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);max-height:min(340px,42dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #sugg:empty{display:none}
-#sugg li{padding:10px 16px;cursor:pointer;display:flex;flex-direction:column;gap:1px;font-size:15px;border-bottom:1px solid #edf2f8}
+#sugg li{padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-size:14.5px;font-weight:500;border-bottom:1px solid #edf2f8;border-left:3px solid transparent;transition:background .12s,border-color .12s}
 #sugg li:last-child{border-bottom:0}
-#sugg li small{color:var(--muted);font-size:12.5px}
-#sugg li:hover,#sugg li.on{background:#e6f0fa}
-#sugg li.none{cursor:default;color:var(--muted)}
-#panel{position:absolute;z-index:1000;background:var(--bg);overflow-y:auto;transition:transform .25s ease;
-  left:12px;top:70px;width:370px;max-height:calc(100% - 82px);border-radius:14px;box-shadow:0 4px 20px rgba(0,0,0,.22);transform:translateX(-120%)}
+#sugg li small{color:var(--muted);font-size:12px;font-weight:400}
+#sugg li:hover,#sugg li.on{background:#f1f6fc;border-left-color:var(--accent)}
+#sugg li.none{cursor:default;color:var(--muted);font-weight:400;border-left-color:transparent;background:var(--bg)}
+
+/* ===== Bảng thông tin tòa nhà ===== */
+#panel{position:absolute;z-index:1000;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;will-change:transform;transition:transform .22s cubic-bezier(.2,.8,.2,1);
+  left:12px;top:66px;width:380px;max-height:calc(100% - 78px);transform:translateX(calc(-100% - 24px))}
 #panel.open{transform:none}
-#panel img{width:100%;height:230px;object-fit:cover;display:block;background:var(--line)}
-.body{padding:14px 16px 18px}
-.close{position:absolute;top:10px;right:10px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.92);font-size:20px;cursor:pointer;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;color:#fff;font-weight:500}
-h2{margin:8px 0 6px;font-size:19px;line-height:1.25;padding-right:30px}
-h3{margin:18px 0 6px;font-size:14px;color:var(--muted);font-weight:700}
-p{margin:0;line-height:1.55;font-size:15px}
-.floor{display:flex;gap:10px;align-items:flex-start;margin:9px 0}
-.floor>b{min-width:50px;font-size:14px;padding-top:6px;flex:none}
-.rms{display:flex;flex-wrap:wrap;gap:6px}
-.rm{display:inline-flex;gap:6px;align-items:baseline;padding:4px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;line-height:1.35}
-.rm span{color:var(--muted);font-size:13px}
+#panel::-webkit-scrollbar{width:6px}
+#panel::-webkit-scrollbar-thumb{background:#cbd6e4;border-radius:2px}
+#panel img{width:100%;height:210px;object-fit:cover;display:block;background:var(--surface);border-bottom:1px solid var(--line)}
+.body{padding:16px 16px 18px}
+.close{position:absolute;top:10px;right:10px;width:32px;height:32px;padding:0;display:grid;place-items:center;
+  border:1px solid rgba(15,31,61,.14);border-radius:var(--radius);background:rgba(255,255,255,.94);color:var(--ink);
+  cursor:pointer;box-shadow:0 1px 4px rgba(15,31,61,.12);transition:background .15s,border-color .15s}
+.close:hover{background:#fff;border-color:var(--ink)}
+.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding-right:34px}
+.tag{display:inline-block;padding:3px 8px;border-radius:2px;font-size:11.5px;letter-spacing:.03em;text-transform:uppercase;color:#fff;font-weight:700;line-height:1.3}
+.code{display:inline-block;padding:2px 7px;border-radius:2px;font-size:11.5px;font-weight:700;color:var(--ink);background:var(--surface);border:1px solid var(--line);line-height:1.3}
+h2{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.3;padding-right:34px}
+h3{margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;display:flex;justify-content:space-between;align-items:center}
+h3 span{font-weight:600;color:var(--ink)}
+p{margin:0;line-height:1.55;font-size:14.5px;color:#2c3d57}
+.empty{color:var(--muted);font-size:13.5px}
+
+.floor{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:start;padding:8px 0;border-bottom:1px dashed #e5ecf4}
+.floor:last-child{border-bottom:0;padding-bottom:0}
+.floor>b{font-size:12.5px;font-weight:700;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:2px;padding:4px 6px;text-align:center;line-height:1.3}
+.rms{display:flex;flex-wrap:wrap;gap:5px}
+.rm{display:inline-flex;gap:6px;align-items:baseline;padding:4px 9px;border:1px solid var(--line);border-radius:2px;font-size:13.5px;background:#fff;line-height:1.35;transition:border-color .15s,background .15s}
+.rm:hover{border-color:var(--accent);background:#f5f9ff}
+.rm span{color:var(--muted);font-size:12.5px}
 .rm.hit{background:var(--hit);border-color:var(--hit);color:#fff}
-.rm.hit span{color:#ffe3e0}
-.lbl{background:none;border:0;box-shadow:none;font-weight:700;font-size:12px;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.rm.hit span{color:#ffe5e2}
+
+/* ===== Nhãn & Điều khiển bản đồ ===== */
+.lbl{background:none;border:0;box-shadow:none;font-weight:700;font-size:11.5px;letter-spacing:.02em;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff}
 .lbl:before{display:none}
 .hide-lbl .lbl{display:none}
-.legend{background:rgba(251,252,251,.94);padding:8px 12px;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.2);font-size:12.5px;line-height:1.7}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
-.pin{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:drop .35s ease-out}
-@keyframes drop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
-#msg{position:absolute;inset:0;z-index:2000;display:none;place-items:center;background:rgba(251,252,251,.96);text-align:center;padding:24px}
+.leaflet-bar{border:1px solid var(--line) !important;border-radius:var(--radius) !important;box-shadow:var(--shadow) !important;overflow:hidden}
+.leaflet-bar a{width:34px !important;height:34px !important;line-height:34px !important;color:var(--ink) !important;background:var(--bg) !important;border-bottom:1px solid var(--line) !important;font-weight:600}
+.leaflet-bar a:hover{background:var(--surface) !important}
+.leaflet-bar a:last-child{border-bottom:0 !important}
+.leaflet-control-attribution{background:rgba(255,255,255,.85) !important;font-size:11px !important;color:var(--muted) !important;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+
+.legend{background:rgba(255,255,255,.96);padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);font-size:12.5px;line-height:1.75}
+.legend-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:8px;vertical-align:-1px;border:1px solid rgba(15,31,61,.12)}
+
+.pin{filter:drop-shadow(0 2px 3px rgba(15,31,61,.35));animation:drop .3s ease-out}
+@keyframes drop{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
+
+/* ===== Thông báo lỗi ===== */
+#msg{position:absolute;inset:0;z-index:2000;display:none;place-items:center;background:rgba(238,245,251,.92);padding:24px}
 #msg.show{display:grid}
-#msg p{max-width:420px;margin:6px auto 0;color:var(--muted)}
+#msg .msg-card{max-width:440px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;text-align:center}
+#msg h2{padding-right:0;margin-bottom:8px}
+#msg p{color:var(--muted);font-size:14px}
+
 @media (max-width:700px){
-  #panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:46vh;border-radius:16px 16px 0 0;transform:translateY(110%);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .search input{font-size:16px}
+  #panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:48dvh;border-radius:var(--radius) var(--radius) 0 0;border-left:0;border-right:0;border-bottom:0;transform:translateY(110%);padding-bottom:env(safe-area-inset-bottom,0px)}
   #panel img{height:150px}
+  .close{width:36px;height:36px}
+  .rm{padding:6px 10px}
   .legend{display:none}
 }
-@media (prefers-reduced-motion:reduce){#panel{transition:none}.pin{animation:none}}
+@media (prefers-reduced-motion:reduce){#panel,.search-box,#sugg li,.rm,.close{transition:none}.pin{animation:none}}
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div class="search">
-  <input id="q" type="search" placeholder="Tìm phòng học, ví dụ G2.304" autocomplete="off" aria-label="Tìm phòng học hoặc tòa nhà">
+  <div class="search-box">
+    <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="M20 20l-3.5-3.5"></path>
+    </svg>
+    <input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="Tìm phòng học, tòa nhà (VD: G2.304)" autocomplete="off" aria-label="Tìm phòng học hoặc tòa nhà">
+    <button id="q-clear" type="button" aria-label="Xóa tìm kiếm">×</button>
+  </div>
   <ul id="sugg"></ul>
 </div>
 <aside id="panel" aria-live="polite"></aside>
-<div id="msg"><div><h2>Không tải được dữ liệu</h2><p id="msgtxt"></p></div></div>
+<div id="msg"><div class="msg-card"><h2>Không tải được dữ liệu</h2><p id="msgtxt"></p></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -80,18 +143,20 @@ const COLORS = {'Giảng đường':'#2f6db5','Ký túc xá':'#6d5bc2','Thư vi�
 const EXPECT_ROOMS_TYPES = ['Giảng đường'];   // theo cột type
 const EXPECT_ROOMS_IDS   = ['NDN'];           // theo mã tòa (thêm mã khác vào đây nếu cần, ví dụ 'NTT')
 const DEFAULT_COLOR = '#7fa6cf';   // tòa có mã, chưa có loại
-const CAMPUS_COLOR = '#ffffff';   // màu phủ bên trong ranh giới trường (hơi trong suốt để vẫn thấy ảnh nền)
+const CAMPUS_COLOR = '#ffffff';    // màu phủ bên trong ranh giới trường (hơi trong suốt để vẫn thấy ảnh nền)
 const CAMPUS_OPACITY = 0.6;
 const REF_COLOR = '#d5e3f0';       // tòa không có mã: chỉ để đối chiếu, không bấm được
 
 const $ = id => document.getElementById(id);
+const $q = $('q'), $sugg = $('sugg'), $panel = $('panel'), $clear = $('q-clear');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[\s.\-_·/]/g,'').toLowerCase();
 
-const map = L.map('map',{zoomControl:false, minZoom:15, maxZoom:19}).setView([12.2685,109.2020],17);
+const map = L.map('map',{zoomControl:false, minZoom:15, maxZoom:19, preferCanvas:true, tapTolerance:15}).setView([12.2685,109.2020],17);
 L.control.zoom({position:'topright'}).addTo(map);
 // Ảnh nền (background.jpg) gắn cố định vào khung bản đồ bằng CSS, chỉ các lớp bản đồ mới di chuyển và phóng to thu nhỏ.
 // Dữ liệu tòa nhà, đường đi ban đầu lấy từ OpenStreetMap nên vẫn ghi nguồn
+map.attributionControl.setPrefix(false);
 map.attributionControl.addAttribution('Dữ liệu © OpenStreetMap contributors');
 ['pArea','pLine','pStreet','pRef','pBuilding'].forEach((n,i)=>{ map.createPane(n).style.zIndex = 340 + i*10; });
 
@@ -132,6 +197,7 @@ function clearSel(){
 
 function select(id, hitUid){
   const layer = layerById[id]; if(!layer) return;
+  $sugg.innerHTML = '';
   clearSel();
   current = id;
   layer.setStyle(HIT); layer.bringToFront();
@@ -139,12 +205,12 @@ function select(id, hitUid){
   marker = L.marker(b.getCenter(), {icon:pinIcon, interactive:false, keyboard:false}).addTo(map);
   renderPanel(id, hitUid);
   const mobile = innerWidth <= 700;
-  map.fitBounds(b, {paddingTopLeft: mobile ? [20,90] : [410,90], paddingBottomRight: mobile ? [20, innerHeight*0.46] : [20,20], maxZoom:19});
+  map.fitBounds(b, {paddingTopLeft: mobile ? [20,90] : [416,90], paddingBottomRight: mobile ? [20, innerHeight*0.48] : [20,20], maxZoom:19});
   history.replaceState(null, '', '?b=' + encodeURIComponent(id));
 }
 
 function closePanel(){
-  $('panel').classList.remove('open');
+  $panel.classList.remove('open');
   clearSel();
   history.replaceState(null, '', location.pathname);
 }
@@ -160,20 +226,23 @@ function renderPanel(id, hitUid){
         (short ? `<b>${esc(short)}</b>` : '') + (r.name ? `<span>${esc(r.name)}</span>` : '') + '</div>';
     }).join('')}</div></div>`).join('');
   const expectRooms = EXPECT_ROOMS_TYPES.includes(p.type) || EXPECT_ROOMS_IDS.includes(id);
-  const roomsHtml = list.length ? '<h3>Phòng học</h3>' + floorHtml
-                  : (expectRooms ? '<h3>Phòng học</h3><p>Chưa có danh sách phòng.</p>' : '');
-  const photo = p.photo ? `<img src="${esc(PHOTO_DIR + p.photo)}" alt="${esc(p.name)}" onerror="this.remove()">` : '';
-  $('panel').innerHTML = `<button class="close" aria-label="Đóng">×</button>${photo}
+  const roomsHtml = list.length ? `<h3>Phòng học <span>${list.length}</span></h3>` + floorHtml
+                  : (expectRooms ? '<h3>Phòng học</h3><p class="empty">Chưa có danh sách phòng.</p>' : '');
+  const photo = p.photo ? `<img src="${esc(PHOTO_DIR + p.photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.remove()">` : '';
+  $panel.innerHTML = `<button class="close" type="button" aria-label="Đóng"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M18 6L6 18M6 6l12 12"/></svg></button>${photo}
     <div class="body">
-      <span class="tag" style="background:${colorOf(p)}">${esc(p.type || 'Tòa ' + id)}</span>
+      <div class="meta">
+        <span class="tag" style="background:${colorOf(p)}">${esc(p.type || 'Công trình')}</span>
+        <span class="code">${esc(id)}</span>
+      </div>
       <h2>${esc(p.name || id)}</h2>
       ${p.descr ? `<p>${esc(p.descr)}</p>` : ''}
       ${roomsHtml}
     </div>`;
-  $('panel').classList.add('open');
-  $('panel').scrollTop = 0;
-  $('panel').querySelector('.close').onclick = closePanel;
-  const hit = $('panel').querySelector('.rm.hit'); if(hit) hit.scrollIntoView({block:'nearest'});
+  $panel.classList.add('open');
+  $panel.scrollTop = 0;
+  $panel.querySelector('.close').onclick = closePanel;
+  const hit = $panel.querySelector('.rm.hit'); if(hit) hit.scrollIntoView({block:'nearest'});
 }
 
 /* ---------- Tìm kiếm ---------- */
@@ -201,29 +270,36 @@ function search(text){
   out.sort((a,b) => a.s - b.s || a.it.rank - b.it.rank);
   return out.slice(0, 8).map(o => o.it);
 }
+function syncClearBtn(){
+  $clear.classList.toggle('show', $q.value.length > 0);
+}
 function showSugg(){
-  const t = $('q').value.trim();
+  syncClearBtn();
+  const t = $q.value.trim();
   items = search(t); sel = -1;
-  $('sugg').innerHTML = !t ? '' : items.length
+  $sugg.innerHTML = !t ? '' : items.length
     ? items.map((it,i) => `<li data-i="${i}">${esc(it.label)}<small>${esc(it.sub)}</small></li>`).join('')
     : '<li class="none">Không tìm thấy. Thử nhập lại mã phòng, ví dụ G2.304.</li>';
 }
 function pick(it){
   if(!it) return;
-  $('q').value = it.label; $('sugg').innerHTML = ''; $('q').blur();
+  $q.value = it.label; syncClearBtn(); $sugg.innerHTML = ''; $q.blur();
   select(it.id, it.uid);
 }
-$('q').addEventListener('input', showSugg);
-$('q').addEventListener('keydown', e => {
-  const lis = [...$('sugg').querySelectorAll('li[data-i]')];
+$q.addEventListener('input', showSugg);
+$q.addEventListener('keydown', e => {
+  const lis = [...$sugg.querySelectorAll('li[data-i]')];
   if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
     e.preventDefault(); if(!lis.length) return;
     sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + lis.length) % lis.length;
     lis.forEach((l,i) => l.classList.toggle('on', i === sel));
   } else if(e.key === 'Enter'){ pick(items[sel >= 0 ? sel : 0]); }
-  else if(e.key === 'Escape'){ $('sugg').innerHTML = ''; closePanel(); }
+  else if(e.key === 'Escape'){ $sugg.innerHTML = ''; closePanel(); }
 });
-$('sugg').addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if(li) pick(items[+li.dataset.i]); });
+$sugg.addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if(li) pick(items[+li.dataset.i]); });
+$clear.addEventListener('click', () => {
+  $q.value = ''; syncClearBtn(); $sugg.innerHTML = ''; $q.focus();
+});
 
 /* ---------- Khởi động ---------- */
 (async () => {
@@ -259,7 +335,8 @@ $('sugg').addEventListener('mousedown', e => { const li = e.target.closest('li[d
     if(types.length){
       const lg = L.control({position:'bottomright'});
       lg.onAdd = () => { const d = L.DomUtil.create('div','legend');
-        d.innerHTML = types.map(t => `<div><i style="background:${COLORS[t] || DEFAULT_COLOR}"></i>${esc(t)}</div>`).join('') +
+        d.innerHTML = `<div class="legend-title">Chú giải</div>` +
+                      types.map(t => `<div><i style="background:${COLORS[t] || DEFAULT_COLOR}"></i>${esc(t)}</div>`).join('') +
                       `<div><i style="background:${REF_COLOR}"></i>Công trình khác</div>`; return d; };
       lg.addTo(map);
     }
