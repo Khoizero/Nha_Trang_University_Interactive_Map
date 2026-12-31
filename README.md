@@ -1,6 +1,6 @@
 # 🗺️ Bản Đồ Tương Tác Tra Cứu Phòng Học - Trường Đại Học Nha Trang (NTU Map)
 
-![NTU Banner](https://via.placeholder.com/1200x400.png?text=Ban+Do+Tuong+Tac+Dai+Hoc+Nha+Trang) <!-- Hãy thay thế link ảnh trên bằng ảnh chụp màn hình dự án của bạn -->
+![NTU Banner](<img width="1344" height="756" alt="NTU_Banner" src="https://github.com/user-attachments/assets/4a668353-16fe-4679-a7b9-4aa8df1bbfe9" />) <!-- Hãy thay thế link ảnh trên bằng ảnh chụp màn hình dự án của bạn -->
 
 **NTU Map** là một ứng dụng web bản đồ tương tác giúp sinh viên, giảng viên và khách tham quan dễ dàng định vị các tòa nhà, tra cứu phòng học và xem hình ảnh thực tế tại khuôn viên **Trường Đại học Nha Trang (Nha Trang University)**.
 
