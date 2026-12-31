@@ -8,7 +8,13 @@ const ROUTE_ACCESS_MAX = 50; // giới hạn đoạn tiếp cận chưa khảo s
 const BUILDING_ENTRANCES = {}; // bld_id: [[lat, lng], ...] khi có cửa ra vào được khảo sát
 // G1 có một lối vào: tạm dừng trên đường phía dưới đối diện G1, hướng G2, không tự vẽ đường đến mép nhà.
 // Khi xác nhận tọa độ cửa, thay mục này bằng BUILDING_ENTRANCES.G1.
-const BUILDING_APPROACHES = {G1:[12.268645461143434,109.20382515064918]};
+// A3: chỉ dùng đầu cuối đường 184, nối với cổng chính C01.
+const A3_GATE = [12.2687799,109.2006105];
+let a3Path = null;
+const BUILDING_APPROACHES = {
+  G1:[12.268645461143434,109.20382515064918],
+  A3:[12.2688552,109.201007]
+};
 // Hai vị trí nối đi bộ ở Thanh Niên, theo hai lối trên dữ liệu đường hiện có.
 // Tọa độ [lat,lng] của hai đầu; không thay đổi đường xe trong SQL hay GeoJSON.
 const WALK_CROSSINGS = [
@@ -84,6 +90,7 @@ function connectorClear(a,b,obstacles=graph.obstacles){
   return true;
 }
 function buildGraph(streetGeo,buildingGeo,vegetationGeo){
+  a3Path=null;
   graph.nodes=[];graph.edges=[];graph.obstacles=[];graph.buildings=Object.create(null);graph.accessCache=Object.create(null);
   for(const f of buildingGeo?.features||[]){
     const g=f.geometry,id=f.properties?.bld_id||null;
@@ -105,21 +112,28 @@ function buildGraph(streetGeo,buildingGeo,vegetationGeo){
     if(nodeMap.has(k))return nodeMap.get(k);
     const id=graph.nodes.length;graph.nodes.push(p);nodeMap.set(k,id);return id;
   };
-  const addEdge=(a,b,kind)=>{
+  const addEdge=(a,b,kind,privateA3=false)=>{
     const u=node(a),v=node(b);if(u===v)return;
     const k=kind+':'+Math.min(u,v)+','+Math.max(u,v);if(edgeKeys.has(k))return;edgeKeys.add(k);
-    graph.edges.push({u,v,kind,id:graph.edges.length,a:graph.nodes[u],b:graph.nodes[v],length:xyDist(graph.nodes[u],graph.nodes[v])});
+    graph.edges.push({u,v,kind,privateA3,id:graph.edges.length,a:graph.nodes[u],b:graph.nodes[v],length:xyDist(graph.nodes[u],graph.nodes[v])});
   };
   for(const f of streetGeo?.features||[]){
     const g=f.geometry;
     const lines=g?.type==='LineString'?[g.coordinates]:g?.type==='MultiLineString'?g.coordinates:[];
     for(const line of lines){
+      // Lối A3 là nhánh riêng, không tham gia phép nối giao điểm tự động.
+      const ll=line.map(c=>[c[1],c[0]]);
+      const near=(a,b)=>xyDist(toXY(a),toXY(b))<1;
+      if(ll.length>=2 && ((near(ll[0],A3_GATE)&&near(ll.at(-1),BUILDING_APPROACHES.A3))||(near(ll.at(-1),A3_GATE)&&near(ll[0],BUILDING_APPROACHES.A3)))){
+        a3Path=near(ll[0],A3_GATE)?ll:ll.reverse(); continue;
+      }
+      if(Number(f.properties?.id ?? f.properties?.OBJECTID)===184)continue;
       for(let i=1;i<line.length;i++){
         const p=line[i-1],q=line[i];
         if(!p||!q||!p.slice(0,2).every(Number.isFinite)||!q.slice(0,2).every(Number.isFinite)||Math.abs(p[0])>180||Math.abs(q[0])>180||Math.abs(p[1])>90||Math.abs(q[1])>90)continue;
         const a=toXY([p[1],p[0]]),b=toXY([q[1],q[0]]);
         if(xyDist(a,b)<.03)continue;
-        segments.push({a,b,cuts:[0,1],first:i===1,last:i===line.length-1,box:segmentBox(a,b,ROUTE_GAP)});
+        segments.push({a,b,privateA3:Number(f.properties?.id ?? f.properties?.OBJECTID)===184,cuts:[0,1],first:i===1,last:i===line.length-1,box:segmentBox(a,b,ROUTE_GAP)});
       }
     }
   }
@@ -155,7 +169,7 @@ function buildGraph(streetGeo,buildingGeo,vegetationGeo){
   }
   for(const s of segments){
     const ts=[...new Set(s.cuts.map(t=>Math.round(t*1e8)/1e8))].sort((a,b)=>a-b);
-    for(let i=1;i<ts.length;i++)if(ts[i]-ts[i-1]>1e-8)addEdge(lerpXY(s.a,s.b,ts[i-1]),lerpXY(s.a,s.b,ts[i]),'street');
+    for(let i=1;i<ts.length;i++)if(ts[i]-ts[i-1]>1e-8)addEdge(lerpXY(s.a,s.b,ts[i-1]),lerpXY(s.a,s.b,ts[i]),'street',s.privateA3);
   }
   for(const [a,b] of gaps)addEdge(a,b,'gap');
   for(const [a,b] of walkLinks)addEdge(a,b,'walk');
@@ -177,7 +191,7 @@ function keepCandidates(all){
 function pointCandidates(p,verified=false){
   const all=[];
   for(const e of graph.edges){
-    if(e.kind!=='street')continue;
+    if(e.kind!=='street'||e.privateA3)continue;
     const z=projectXY(p,e.a,e.b);
     if(z.d>ROUTE_ACCESS_MAX||!connectorClear(p,z.point))continue;
     all.push({edge:e.id,t:z.t,access:p,road:z.point,d:z.d,verified});
@@ -186,6 +200,16 @@ function pointCandidates(p,verified=false){
 }
 function buildingCandidates(id){
   if(graph.accessCache[id])return graph.accessCache[id];
+  if(id==='A3'){
+    if(!a3Path)return graph.accessCache[id]=[];
+    const p=toXY(A3_GATE);let best=null;
+    for(const e of graph.edges){
+      if(e.kind!=='street')continue;
+      const z=projectXY(p,e.a,e.b);
+      if(z.d<=1&&(!best||z.d<best.d))best={edge:e.id,t:z.t,access:p,road:z.point,d:z.d,verified:false,a3:true};
+    }
+    return graph.accessCache[id]=best?[best]:[];
+  }
   const explicit=BUILDING_ENTRANCES[id];
   if(Array.isArray(explicit)&&explicit.length){
     return graph.accessCache[id]=keepCandidates(explicit.flatMap(ll=>pointCandidates(toXY(ll),true)));
@@ -195,15 +219,15 @@ function buildingCandidates(id){
     const p=toXY(BUILDING_APPROACHES[id]);
     let nearest=null;
     for(const e of graph.edges){
-      if(e.kind!=='street')continue;
+      if(e.kind!=='street'||(id==='A3'&&!e.privateA3))continue;
       const z=projectXY(p,e.a,e.b);
-      if(!nearest||z.d<nearest.d)nearest={edge:e.id,t:z.t,access:z.point,road:z.point,d:z.d,verified:false};
+      if(!nearest||z.d<nearest.snapDistance)nearest={edge:e.id,t:z.t,access:z.point,road:z.point,d:0,snapDistance:z.d,verified:false};
     }
-    return graph.accessCache[id]=nearest&&nearest.d<=1?[nearest]:[];
+    return graph.accessCache[id]=nearest&&nearest.snapDistance<=1?[nearest]:[];
   }
   const polys=graph.buildings[id]||[], all=[];
   for(const e of graph.edges){
-    if(e.kind!=='street')continue;
+    if(e.kind!=='street'||e.privateA3)continue;
     let best=null;
     for(const p of polys){
       if(!overlaps(segmentBox(e.a,e.b,ROUTE_ACCESS_MAX),p.box))continue;
@@ -226,6 +250,18 @@ function accessFor(spec){
   return {candidates:pointCandidates(p),inside:null,verified:true};
 }
 function solveRoute(start,end,penalized){
+  const result=solvePublicRoute(start,end,penalized);
+  if(!result)return null;
+  const fromA3=start.some(c=>c.a3),toA3=end.some(c=>c.a3);
+  if(!fromA3&&!toA3)return result;
+  if(!a3Path)return null;
+  const length=a3Path.slice(1).reduce((sum,p,i)=>sum+xyDist(toXY(p),toXY(a3Path[i])),0);
+  if(fromA3){const leg=a3Path.slice().reverse();result.known.unshift(leg);result.pts=leg.concat(result.pts);}
+  if(toA3){result.known.push(a3Path.slice());result.pts=result.pts.concat(a3Path);result.end=a3Path.at(-1);}
+  result.meters=Math.round(result.meters+length*(Number(fromA3)+Number(toA3)));
+  return result;
+}
+function solvePublicRoute(start,end,penalized){
   const n=graph.nodes.length,nodes=graph.nodes.slice(),adj=nodes.map(()=>[]);
   const source=nodes.length;nodes.push(null);adj.push([]);
   const target=nodes.length;nodes.push(null);adj.push([]);

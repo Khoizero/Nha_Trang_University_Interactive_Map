@@ -179,9 +179,11 @@ function drawRouteTo(destId,fromVal){
   if(hasAlt)html+=`<div style="color:#2f855a;font-size:12px;margin-top:4px">Tuyến khác (xanh): ~${alt.meters} m · ${Math.max(1,Math.round(alt.meters/75))} phút</div>`;
   if(res.estimatedM>0)html+=`<div class="route-estimate">Nét đứt vàng: ~${res.estimatedM} m nối ước tính, hãy kiểm tra lối đi thực tế.</div>`;
   if(res.walkM>0)html+='<div class="route-note">Có đoạn chuyển tiếp đi bộ qua đường Thanh Niên; hãy chọn nơi qua đường an toàn.</div>';
-  if(BUILDING_APPROACHES[destId]&&!t.verified)html+='<div class="route-note">Lối vào G1 ở phía dưới, hướng đường gần G2. Chỉ đường đến điểm tiếp cận trên đường; tọa độ cửa chưa được đo.</div>';
+  if(destId==='A3')html+='<div class="route-note">A3: bắt buộc qua cổng chính C01, sau đó theo lối riêng (bản sửa 7).</div>';
+  else if(BUILDING_APPROACHES[destId]&&!t.verified)html+='<div class="route-note">Lối vào G1 ở phía dưới, hướng đường gần G2. Chỉ đường đến điểm tiếp cận trên đường; tọa độ cửa chưa được đo.</div>';
   else if(!t.verified)html+='<div class="route-note">Điểm đến là mép công trình gần đường; cửa ra vào chưa được khảo sát.</div>';
-  if(BUILDING_APPROACHES[s.inside]&&!s.verified)html+='<div class="route-note">Điểm xuất phát G1 là điểm tiếp cận tạm trên đường.</div>';
+  if(s.inside==='A3')html+='<div class="route-note">Xuất phát A3: đi theo lối riêng về cổng chính.</div>';
+  else if(BUILDING_APPROACHES[s.inside]&&!s.verified)html+='<div class="route-note">Điểm xuất phát G1 là điểm tiếp cận tạm trên đường.</div>';
   if(start.kind==='point'&&s.inside)html+='<div class="route-note">GPS ở trong công trình; bắt đầu từ mép công trình, chưa có chỉ đường trong nhà.</div>';
   info.innerHTML=html;
 }
