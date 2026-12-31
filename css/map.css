@@ -1,0 +1,148 @@
+:root{
+  --ink:#132850;
+  --muted:#51688a;
+  --bg:rgba(255,255,255,.94);
+  --tint:#eef6fd;
+  --line:#c7dcf0;
+  --navy:#28459e;
+  --accent:#2f7bc4;
+  --cyan:#3ca6e0;
+  --hit:#d9433a;
+  --shadow:0 4px 16px rgba(24,52,110,.13);
+}
+*{box-sizing:border-box}
+html,body{height:100%;height:100dvh;margin:0;overflow:hidden;font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#map{position:absolute;inset:0;background:#eef5fb url('../background.jpg') center / cover no-repeat}
+
+/* Thanh tìm kiếm + Bộ lọc nhanh */
+.search{position:absolute;z-index:1100;top:calc(12px + env(safe-area-inset-top,0px));left:12px;width:min(700px,calc(100% - 70px))}
+.search input{width:100%;padding:12px 16px;font:inherit;font-size:16px;color:var(--ink);border:1.5px solid #b8d3ee;border-left:4px solid var(--navy);border-radius:6px;background:var(--bg);backdrop-filter:blur(10px);box-shadow:var(--shadow);outline:none;transition:border-color .15s,box-shadow .15s}
+.search input::placeholder{color:#7890ad}
+.search input:focus{border-color:var(--accent);border-left-color:var(--cyan);box-shadow:0 0 0 3px rgba(60,166,224,.22),var(--shadow)}
+.filters{display:flex;flex-wrap:nowrap;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:5px 10px;border:1px solid #bfd7ef;border-radius:4px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);color:var(--ink);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;box-shadow:0 2px 6px rgba(24,52,110,.08);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.chip:hover{background:#e9f4fd;border-color:var(--accent)}
+.chip i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.chip.on{background:linear-gradient(135deg,var(--navy),var(--accent));border-color:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(40,69,158,.28)}
+
+#sugg{list-style:none;margin:6px 0 0;padding:0;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border:1px solid #b8d3ee;border-radius:6px;box-shadow:0 6px 20px rgba(24,52,110,.16);max-height:min(320px,40dvh);overflow-y:auto;overscroll-behavior:contain}
+#sugg:empty{display:none}
+#sugg li{padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-size:14.5px;border-bottom:1px solid #e6f0fa;border-left:3px solid transparent;transition:background .12s,border-color .12s}
+#sugg li:last-child{border-bottom:0}
+#sugg li small{color:var(--muted);font-size:12px}
+#sugg li:hover,#sugg li.on{background:#e9f4fd;border-left-color:var(--accent)}
+#sugg li.none{cursor:default;color:var(--muted);border-left-color:transparent}
+
+/* Bảng thông tin tòa nhà */
+#panel{position:absolute;z-index:1000;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border:1px solid #b8d3ee;border-top:3px solid var(--navy);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transition:transform .25s ease;
+  left:12px;top:104px;width:380px;max-height:calc(100% - 116px);border-radius:6px;box-shadow:0 8px 26px rgba(24,52,110,.2);transform:translateX(calc(-100% - 24px))}
+#panel.open{transform:none}
+#panel img{width:100%;height:210px;object-fit:cover;display:block;background:var(--tint);border-bottom:1px solid var(--line)}
+.body{padding:14px 16px 18px}
+.close{position:absolute;top:10px;right:10px;width:34px;height:34px;border:1px solid #bfd7ef;border-radius:4px;background:rgba(255,255,255,.94);font-size:20px;cursor:pointer;color:var(--navy);box-shadow:0 2px 6px rgba(24,52,110,.15);transition:background .15s,border-color .15s}
+.close:hover{background:#eaf4fd;border-color:var(--accent)}
+.tag{display:inline-block;padding:3px 9px;border-radius:3px;font-size:12px;color:#fff;font-weight:600}
+h2{margin:8px 0 6px;font-size:18.5px;line-height:1.25;padding-right:32px;color:var(--navy)}
+h3{margin:16px 0 8px;padding-top:12px;border-top:1px solid #d7e7f6;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);font-weight:700}
+p{margin:0;line-height:1.55;font-size:14.5px}
+
+/* Nút hành động trong panel (Chỉ đường + Chia sẻ) */
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{padding:8px 13px;border:1px solid #b8d3ee;border-radius:4px;background:var(--tint);color:var(--navy);font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s}
+.btn:hover{background:#dfeefb;border-color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,var(--navy),var(--accent));border-color:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(40,69,158,.24)}
+.btn.primary:hover{background:linear-gradient(135deg,#213a86,#2669aa)}
+.route-box{margin-top:10px;padding:12px 14px;border:1px solid #bed8f2;border-radius:12px;background:linear-gradient(180deg,#f4f9ff,#eaf4fd);font-size:13px;color:var(--navy)}
+.route-gps{width:100%;padding:8px 12px;border:1px solid #b8d3ee;border-radius:99px;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .15s,border-color .15s}
+.route-gps:hover{background:#e4f1fd;border-color:var(--accent)}
+.route-box input{width:100%;margin-top:8px;padding:8px 14px;border:1px solid #b8d3ee;border-radius:99px;font:inherit;font-size:13.5px;color:var(--ink);background:#fff;outline:none}
+.route-box input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(60,166,224,.22)}
+.route-sugg{list-style:none;margin:6px 0 0;padding:0;background:#fff;border:1px solid #b8d3ee;border-radius:10px;overflow:hidden}
+.route-sugg:empty{display:none}
+.route-sugg li{padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid #edf4fb;display:flex;justify-content:space-between;gap:8px}
+.route-sugg li:last-child{border-bottom:0}
+.route-sugg li b{color:var(--navy)}
+.route-sugg li span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.route-sugg li:hover{background:#e9f4fd}
+.route-info{margin-top:8px;font-weight:600;color:var(--hit)}
+.route-estimate{margin-top:7px;padding:7px 9px;border-radius:6px;border:1px solid #ead5ad;background:#fff9ed;color:#95651f;font-size:12px;font-weight:500;line-height:1.5}
+.route-note{color:var(--muted);font-size:12px;font-weight:500;margin-top:4px;line-height:1.5}
+
+.floor{display:flex;gap:10px;align-items:flex-start;margin:9px 0}
+.floor>b{min-width:54px;font-size:12.5px;font-weight:700;padding:5px 6px;border-radius:4px;background:var(--tint);border:1px solid var(--line);color:var(--navy);text-align:center;flex:none}
+.rms{display:flex;flex-wrap:wrap;gap:6px}
+.rm{display:inline-flex;gap:6px;align-items:baseline;padding:4px 10px;border:1px solid var(--line);border-radius:4px;font-size:13.5px;background:#fff;line-height:1.35;transition:border-color .15s,background .15s}
+.rm:hover{border-color:var(--accent);background:var(--tint)}
+.rm span{color:var(--muted);font-size:12.5px}
+.rm.hit{background:var(--hit);border-color:var(--hit);color:#fff}
+.rm.hit span{color:#ffe3e0}
+
+.lbl{background:none;border:0;box-shadow:none;font-weight:700;font-size:12px;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.lbl:before{display:none}
+.hide-lbl .lbl{display:none}
+
+/* Cùng màu xanh biển, hai hình cửa khác nhau để phân biệt mà không cần mã cổng. */
+.gate-icon{background:none;border:0}
+.gate-symbol{width:100%;height:100%;display:inline-grid;place-items:center;background:#fff;border:1.5px solid var(--gate-color);border-radius:9px;color:var(--gate-color);box-shadow:0 2px 5px #18346e30;transition:background .15s,box-shadow .15s}
+.gate-symbol.main{background:#f0f7ff;border-width:2px}
+.gate-icon:hover .gate-symbol,.gate-icon:focus-visible .gate-symbol{background:#e2effe;box-shadow:0 0 0 3px #2f6db52b,0 2px 7px #18346e35}
+.gate-glyph{display:block;position:relative;box-sizing:border-box}
+.gate-glyph.main{width:20px;height:16px;border-top:2px solid currentColor;border-left:2px solid currentColor;border-right:2px solid currentColor;border-radius:2px 2px 0 0}
+.gate-glyph.main::before{content:"";position:absolute;top:3px;bottom:0;left:50%;width:2px;background:currentColor;transform:translateX(-50%);border-radius:1px}
+.gate-glyph.main::after{content:"";position:absolute;left:1px;right:1px;top:4px;height:1.5px;background:currentColor;opacity:.8}
+.gate-glyph.secondary{width:12px;height:16px;border:2px solid currentColor;border-radius:7px 7px 1px 1px}
+.gate-glyph.secondary::before{content:"";position:absolute;right:1px;top:7px;width:2px;height:2px;background:currentColor;border-radius:50%}
+.gate-tip{background:#fff;border:1px solid #bfd7ef;border-radius:6px;color:var(--navy);font-weight:600;font-size:11px;box-shadow:0 2px 6px #18346e22;padding:4px 7px}
+.gate-popup strong{display:block;color:var(--navy);font-size:14px;margin-bottom:4px}
+.gate-popup small{color:var(--muted)}
+.layer-status{max-width:240px;padding:7px 10px;background:rgba(255,255,255,.96);border:1px solid #e8c98a;border-radius:5px;color:#805b18;font-size:12px;box-shadow:var(--shadow)}
+.legend{background:rgba(251,252,251,.94);padding:8px 12px;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.2);font-size:12.5px;line-height:1.7}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.legend .gate-symbol{width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px;box-shadow:none;border-width:1px}
+.legend .gate-glyph{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.48);transform-origin:center}
+.legend .gate-symbol{position:relative}
+
+/* Điều khiển bản đồ: thẻ nổi với nút tròn cạnh, biểu tượng xanh biển. */
+.leaflet-top.leaflet-right .leaflet-control-zoom,.leaflet-top.leaflet-right .gps-control{margin-right:14px}
+.leaflet-top.leaflet-right .leaflet-control-zoom{margin-top:14px}
+.leaflet-top.leaflet-right .gps-control{margin-top:9px}
+.leaflet-control-zoom.leaflet-bar,.gps-control.leaflet-bar{background:rgba(255,255,255,.97);border:1px solid #b9d5ed;border-radius:14px;box-shadow:0 5px 16px rgba(24,52,110,.18),0 1px 4px #18346e10;overflow:hidden}
+.leaflet-control-zoom.leaflet-bar a,.gps-btn{position:relative;width:43px;height:43px;display:grid;place-items:center;background:#fff;color:#2868ad;border:0;border-radius:0;cursor:pointer;transition:background .16s,color .16s}
+.leaflet-control-zoom.leaflet-bar a{font-size:0;line-height:43px}
+.leaflet-control-zoom.leaflet-bar a:first-child{border-bottom:1px solid #dfebf7}
+.leaflet-control-zoom.leaflet-bar a::before,.leaflet-control-zoom.leaflet-bar a.leaflet-control-zoom-in::after{content:"";position:absolute;left:50%;top:50%;width:17px;height:2.5px;border-radius:2px;transform:translate(-50%,-50%);background:currentColor;pointer-events:none}
+.leaflet-control-zoom.leaflet-bar a.leaflet-control-zoom-in::after{width:2.5px;height:17px}
+.leaflet-control-zoom.leaflet-bar a:hover,.gps-btn:hover{color:#174d91;background:#edf6ff}
+.leaflet-control-zoom.leaflet-bar a:active,.gps-btn:active{background:#dceeff}
+.leaflet-control-zoom.leaflet-bar a:focus-visible,.gps-btn:focus-visible{outline:2px solid #3ca6e0;outline-offset:-4px}
+.leaflet-control-zoom.leaflet-bar a.leaflet-disabled{background:#f3f7fb;color:#9fb3c8;cursor:default}
+.gps-btn.active{background:#e8f3ff;color:#2166b4}
+.gps-btn:disabled{cursor:wait}
+.gps-target{position:relative;width:23px;height:23px;display:block;background:linear-gradient(currentColor,currentColor) center top/2px 5px no-repeat,linear-gradient(currentColor,currentColor) center bottom/2px 5px no-repeat,linear-gradient(currentColor,currentColor) left center/5px 2px no-repeat,linear-gradient(currentColor,currentColor) right center/5px 2px no-repeat}
+.gps-target::before{content:"";position:absolute;inset:4px;border:2px solid currentColor;border-radius:50%}
+.gps-target::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;transform:translate(-50%,-50%);background:currentColor;border-radius:50%}
+.gps-btn.loading .gps-target{opacity:.65}
+.gps-btn.loading::after{content:"";position:absolute;width:31px;height:31px;border:2px solid #cfe3f7;border-top-color:#2868ad;border-radius:50%;animation:gps-spin .9s linear infinite}
+@keyframes gps-spin{to{transform:rotate(360deg)}}
+.gps-dot{width:14px;height:14px;border-radius:50%;background:#2563eb;border:2.5px solid #fff;box-shadow:0 0 0 4px rgba(37,99,235,.28)}
+.pin{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:drop .35s ease-out}
+@keyframes drop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+#msg{position:absolute;inset:0;z-index:2000;display:none;place-items:center;background:rgba(251,252,251,.96);text-align:center;padding:24px}
+#msg.show{display:grid}
+#msg p{max-width:420px;margin:6px auto 0;color:var(--muted)}
+@media (max-width:700px){
+  .search{width:min(320px,calc(100% - 68px))}
+  .search input{padding:10px 12px;font-size:16px}
+  .filters{flex-wrap:wrap;overflow-x:visible;gap:5px}
+  .chip{padding:4px 8px;font-size:12px}
+  #panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:48dvh;border-radius:8px 8px 0 0;transform:translateY(110%);padding-bottom:env(safe-area-inset-bottom,0px)}
+  #panel img{height:150px}
+  .legend{display:none}
+}
+@media (prefers-reduced-motion:reduce){#panel{transition:none}.pin,.gps-btn.loading::after{animation:none}}
+/* Trên điện thoại, tránh lọc nền liên tục khi kéo bản đồ. Giữ nền sáng tương tự. */
+@media (max-width:700px), (pointer:coarse){
+  .search input,.chip,#sugg,#panel{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+

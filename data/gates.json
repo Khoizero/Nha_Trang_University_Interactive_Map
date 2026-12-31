@@ -1,0 +1,25 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":1,"gate_id":"C01","name":"C\u1ED5ng Ch\u00EDnh Nguy\u1EC5n \u0110\u00ECnh Chi\u1EC3u","gate_type":"main"},"geometry":{
+        "type": "Point",
+        "coordinates": [
+          109.2006105,
+          12.2687799
+        ]
+      }},{"type":"Feature","properties":{"id":3,"gate_id":"C02","name":"C\u1ED5ng Ph\u1EE5 Ph\u1EA1m V\u0103n \u0110\u1ED3ng","gate_type":"secondary"},"geometry":{
+        "type": "Point",
+        "coordinates": [
+          109.2048372,
+          12.2671324
+        ]
+      }},{"type":"Feature","properties":{"id":4,"gate_id":"C03","name":"C\u1ED5ng ph\u1EE5 Nguy\u1EC5n \u0110\u00ECnh Chi\u1EC3u","gate_type":"secondary"},"geometry":{
+        "type": "Point",
+        "coordinates": [
+          109.1997687,
+          12.2691123
+        ]
+      }},{"type":"Feature","properties":{"id":2,"gate_id":"C04","name":"C\u1ED5ng Ph\u1EE5 NDN","gate_type":"secondary"},"geometry":{
+        "type": "Point",
+        "coordinates": [
+          109.1999111,
+          12.2669058
+        ]
+      }}]}
